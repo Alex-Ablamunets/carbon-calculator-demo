@@ -775,7 +775,7 @@ function App() {
                 return (
                   <li
                     key={item.id}
-                    className={`rounded-xl border border-slate-200 border-l-4 bg-white p-5 shadow-sm sm:p-6 ${
+                    className={`min-w-0 rounded-xl border border-slate-200 border-l-4 bg-white p-5 shadow-sm sm:p-6 ${
                       sessionMeta.calculatorType === 'business_travel'
                         ? 'border-l-blue-400'
                         : 'border-l-emerald-400'
@@ -798,7 +798,7 @@ function App() {
                     </div>
 
                     {sessionMeta.calculatorType === 'business_travel' ? (
-                      <div className="grid gap-4 md:grid-cols-2">
+                      <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>div]:min-w-0 [&_input]:min-w-0 [&_input]:max-w-full [&_select]:min-w-0 [&_select]:max-w-full">
                         <div>
                           <label
                             className="block text-xs font-medium text-slate-600"
@@ -856,7 +856,7 @@ function App() {
                             <p className="mt-1 text-xs text-red-600">Required</p>
                           )}
                         </div>
-                        <div className="sm:col-span-2">
+                        <div className="md:col-span-2">
                           <label
                             className="block text-xs font-medium text-slate-600"
                             htmlFor={`tripPurpose-${item.id}`}
