@@ -775,7 +775,7 @@ function App() {
                 return (
                   <li
                     key={item.id}
-                    className={`min-w-0 rounded-xl border border-slate-200 border-l-4 bg-white p-5 shadow-sm sm:p-6 ${
+                    className={`min-w-0 overflow-hidden rounded-xl border border-slate-200 border-l-4 bg-white p-5 shadow-sm sm:p-6 ${
                       sessionMeta.calculatorType === 'business_travel'
                         ? 'border-l-blue-400'
                         : 'border-l-emerald-400'
@@ -943,7 +943,7 @@ function App() {
                                 travelDate: e.target.value,
                               })
                             }
-                            className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-1 ${
+                            className={`mt-1 w-full max-w-full appearance-none rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-1 ${
                               isRequiredMissing('travelDate')
                                 ? 'border-red-300 focus:border-red-400 focus:ring-red-400'
                                 : 'border-slate-300 focus:border-slate-500 focus:ring-slate-500'
