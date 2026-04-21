@@ -4,19 +4,11 @@ import { supabase } from './supabaseClient'
 
 const CATEGORIES = [
   {
-    id: 'purchased_goods',
-    title: 'Purchased Goods & Services',
-    description: 'Scope 3, Category 1 — Spend-based method',
-  },
-  {
     id: 'business_travel',
     title: 'Business Travel',
-    description: 'Scope 3, Category 6 — Activity-based method',
+    description: 'Calculate your travel carbon footprint',
   },
 ]
-
-const REPORTING_YEARS = ['2024', '2025', '2026']
-const REPORTING_PERIODS = ['Q1', 'Q2', 'Q3', 'Q4', 'Full Year']
 
 const LINE_ITEM_CATEGORIES = [
   'Food & Beverage',
@@ -30,19 +22,6 @@ const LINE_ITEM_CATEGORIES = [
 const TRAVEL_TYPES = ['Flight', 'Car/Taxi', 'Rail', 'Lodging']
 const FLIGHT_CLASSES = ['Economy', 'Premium Economy', 'Business', 'First Class']
 const CAR_VEHICLE_TYPES = ['Gasoline', 'Electric (EV)', 'Hybrid']
-
-function createEmptyPurchasedGoodsItem() {
-  return {
-    id: crypto.randomUUID(),
-    itemName: '',
-    category: LINE_ITEM_CATEGORIES[0],
-    description: '',
-    quantity: '',
-    spendAmount: '',
-    vendor: '',
-    purchaseDate: '',
-  }
-}
 
 function createEmptyBusinessTravelItem() {
   return {
@@ -178,11 +157,6 @@ function formatMtCo2e(value) {
 
 function App() {
   const [view, setView] = useState('home')
-  const [selectedCategory, setSelectedCategory] = useState(null)
-  const [clientName, setClientName] = useState('')
-  const [reportingYear, setReportingYear] = useState('2026')
-  const [reportingPeriod, setReportingPeriod] = useState('Q1')
-  const [preparerName, setPreparerName] = useState('')
 
   const [lineItems, setLineItems] = useState([])
   const [emissionFactorsByCategory, setEmissionFactorsByCategory] = useState({})
@@ -328,79 +302,29 @@ function App() {
   }, [view, hasUnsavedLineItemChanges])
 
   function openCategory(category) {
-    setSelectedCategory(category)
-    setView('form')
-  }
-
-  function backToHome() {
-    requestLeaveLineItems(() => {
-      setView('home')
-      setSelectedCategory(null)
-    })
-  }
-
-  function backFromLineItemsToForm() {
-    requestLeaveLineItems(() => setView('form'))
-  }
-
-  function handleStartSession(e) {
-    e.preventDefault()
-    if (!selectedCategory) return
-
     const metadata = {
-      calculatorType: selectedCategory.id,
-      calculatorTitle: selectedCategory.title,
-      clientName,
-      reportingYear,
-      reportingPeriod,
-      preparerName,
-    }
-
-    console.log('Session metadata:', metadata)
-
-    setSessionMeta(metadata)
-    setLineItems(
-      selectedCategory.id === 'business_travel'
-        ? [createEmptyBusinessTravelItem()]
-        : [],
-    )
-    setSaveError('')
-    setView('lineItems')
-  }
-
-  function startQuickDemo() {
-    const businessTravelCategory = CATEGORIES.find(
-      (cat) => cat.id === 'business_travel',
-    )
-    if (!businessTravelCategory) return
-
-    const metadata = {
-      calculatorType: businessTravelCategory.id,
-      calculatorTitle: businessTravelCategory.title,
-      clientName: 'Conference Demo',
+      calculatorType: category.id,
+      calculatorTitle: category.title,
+      clientName: 'Demo User',
       reportingYear: '2026',
       reportingPeriod: 'Q2',
-      preparerName: 'Alex A',
+      preparerName: 'Demo',
     }
 
-    setSelectedCategory(businessTravelCategory)
-    setClientName(metadata.clientName)
-    setReportingYear(metadata.reportingYear)
-    setReportingPeriod(metadata.reportingPeriod)
-    setPreparerName(metadata.preparerName)
     setSessionMeta(metadata)
     setLineItems([createEmptyBusinessTravelItem()])
     setSaveError('')
     setView('lineItems')
   }
 
+  function backToHome() {
+    requestLeaveLineItems(() => {
+      setView('home')
+    })
+  }
+
   function addLineItem() {
-    setLineItems((rows) => [
-      ...rows,
-      sessionMeta?.calculatorType === 'business_travel'
-        ? createEmptyBusinessTravelItem()
-        : createEmptyPurchasedGoodsItem(),
-    ])
+    setLineItems((rows) => [...rows, createEmptyBusinessTravelItem()])
   }
 
   function updateLineItem(id, patch) {
@@ -510,11 +434,6 @@ function App() {
 
   function startNewSession() {
     setView('home')
-    setSelectedCategory(null)
-    setClientName('')
-    setReportingYear('2026')
-    setReportingPeriod('Q1')
-    setPreparerName('')
     setLineItems([])
     setSessionMeta(null)
     setSavedSession(null)
@@ -532,7 +451,7 @@ function App() {
         <div className={`mx-auto ${mainMaxWidth} px-6 py-10`}>
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
             <span aria-hidden="true">🍃</span>
-            <span>Travel and Events Carbon Calculator</span>
+            <span>Travel Carbon Calculator</span>
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             Scope 3 Emissions Calculator
@@ -543,10 +462,8 @@ function App() {
       <main className={`mx-auto ${mainMaxWidth} px-6 py-10`}>
         {view === 'home' && (
           <>
-            <p className="mb-6 text-sm text-slate-600">
-              Choose a calculator to begin a new session.
-            </p>
-            <div className="grid gap-4 md:grid-cols-2">
+            <p className="mb-6 text-sm text-slate-600">Choose a calculator to begin.</p>
+            <div className="grid gap-4">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
@@ -563,126 +480,7 @@ function App() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={startQuickDemo}
-              className="mt-5 min-h-[44px] w-full rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800 transition hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
-            >
-              Quick Demo — Calculate Travel Emissions
-            </button>
           </>
-        )}
-
-        {view === 'form' && selectedCategory && (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <button
-              type="button"
-              onClick={backToHome}
-              className="mb-6 w-full text-left text-sm font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline md:w-auto"
-            >
-              ← Back
-            </button>
-            <h2 className="text-lg font-semibold text-slate-900">
-              {selectedCategory.title}
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {selectedCategory.description}
-            </p>
-
-            <form onSubmit={handleStartSession} className="mt-8 space-y-5">
-              <div>
-                <label
-                  htmlFor="clientName"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Client name
-                </label>
-                <input
-                  id="clientName"
-                  type="text"
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  required
-                  autoComplete="organization"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-                  placeholder="Acme Corporation"
-                />
-              </div>
-
-              <div className="grid gap-5 md:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="reportingYear"
-                    className="block text-sm font-medium text-slate-700"
-                  >
-                    Reporting year
-                  </label>
-                  <select
-                    id="reportingYear"
-                    value={reportingYear}
-                    onChange={(e) => setReportingYear(e.target.value)}
-                    required
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-                  >
-                    {REPORTING_YEARS.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor="reportingPeriod"
-                    className="block text-sm font-medium text-slate-700"
-                  >
-                    Reporting period
-                  </label>
-                  <select
-                    id="reportingPeriod"
-                    value={reportingPeriod}
-                    onChange={(e) => setReportingPeriod(e.target.value)}
-                    required
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-                  >
-                    {REPORTING_PERIODS.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="preparerName"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Preparer name
-                </label>
-                <input
-                  id="preparerName"
-                  type="text"
-                  value={preparerName}
-                  onChange={(e) => setPreparerName(e.target.value)}
-                  required
-                  autoComplete="name"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-                  placeholder="Jane Smith"
-                />
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 md:w-auto md:min-w-[10rem]"
-                >
-                  Start Session
-                </button>
-              </div>
-            </form>
-          </div>
         )}
 
         {view === 'lineItems' && sessionMeta && (
@@ -690,51 +488,11 @@ function App() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="button"
-                onClick={backFromLineItemsToForm}
+                onClick={backToHome}
                 className="min-h-[44px] w-full text-left text-sm font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline md:w-auto"
               >
-                ← Edit session details
+                ← Back
               </button>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 border-l-4 border-l-blue-400 bg-blue-100 p-6 shadow-sm">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-blue-800">
-                Session summary
-              </h2>
-              <dl className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">
-                    Client
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-slate-900">
-                    {sessionMeta.clientName || '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">
-                    Reporting year
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-slate-900">
-                    {sessionMeta.reportingYear}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">
-                    Period
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-slate-900">
-                    {sessionMeta.reportingPeriod}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">
-                    Preparer
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-slate-900">
-                    {sessionMeta.preparerName || '—'}
-                  </dd>
-                </div>
-              </dl>
             </div>
 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1429,7 +1187,7 @@ function App() {
               onClick={startNewSession}
               className="mt-6 min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 md:w-auto"
             >
-              Start New Session
+              Calculate Again
             </button>
           </div>
         )}
