@@ -155,6 +155,42 @@ function formatMtCo2e(value) {
   })
 }
 
+function formatTravelEntryDetails(item) {
+  if (item.travelType === 'Flight') {
+    const distance = Number.parseFloat(String(item.distanceMiles).trim())
+    const distanceLabel =
+      Number.isFinite(distance) && distance >= 0
+        ? `${distance.toLocaleString()} miles`
+        : '0 miles'
+    return `${item.travelClass || FLIGHT_CLASSES[0]}, ${distanceLabel}`
+  }
+
+  if (item.travelType === 'Car/Taxi') {
+    const distance = Number.parseFloat(String(item.distanceMiles).trim())
+    const distanceLabel =
+      Number.isFinite(distance) && distance >= 0
+        ? `${distance.toLocaleString()} miles`
+        : '0 miles'
+    return `${item.vehicleType || CAR_VEHICLE_TYPES[0]}, ${distanceLabel}`
+  }
+
+  if (item.travelType === 'Rail') {
+    const distance = Number.parseFloat(String(item.distanceMiles).trim())
+    const distanceLabel =
+      Number.isFinite(distance) && distance >= 0
+        ? `${distance.toLocaleString()} miles`
+        : '0 miles'
+    return distanceLabel
+  }
+
+  if (item.travelType === 'Lodging') {
+    const spend = parseSpendUsd(item.spendAmount)
+    return `$${spend.toLocaleString()} spend`
+  }
+
+  return '—'
+}
+
 function App() {
   const [view, setView] = useState('home')
 
@@ -422,6 +458,14 @@ function App() {
       setSavedSession({
         id: sessionRow.id,
         ...sessionMeta,
+        lineItems: lineItems.map((row) => ({
+          ...row,
+          emissionsMtCo2e: lineItemEmissionsMt(
+            row,
+            sessionMeta.calculatorType,
+            emissionFactorsByCategory,
+          ),
+        })),
         totalEmissionsMtCo2e: totalEmissionsMt,
       })
       setView('confirmation')
@@ -1134,44 +1178,30 @@ function App() {
             <h2 className="mt-6 text-xl font-semibold text-slate-900">
               {savedSession.calculatorTitle} Session Saved
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Session ID: {savedSession.id}
-            </p>
 
-            <dl className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-              <div>
-                <dt className="text-xs font-medium text-slate-500">
-                  Client
-                </dt>
-                <dd className="mt-0.5 text-sm font-medium text-slate-900">
-                  {savedSession.clientName || '—'}
-                </dd>
+            <div className="mt-6 rounded-lg border border-slate-200 bg-white">
+              <div className="grid grid-cols-3 gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <span>Travel type</span>
+                <span>Key details</span>
+                <span className="text-right">Emissions (mtCO2e)</span>
               </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">
-                  Reporting year
-                </dt>
-                <dd className="mt-0.5 text-sm font-medium text-slate-900">
-                  {savedSession.reportingYear}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">
-                  Period
-                </dt>
-                <dd className="mt-0.5 text-sm font-medium text-slate-900">
-                  {savedSession.reportingPeriod}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">
-                  Preparer
-                </dt>
-                <dd className="mt-0.5 text-sm font-medium text-slate-900">
-                  {savedSession.preparerName || '—'}
-                </dd>
-              </div>
-            </dl>
+              <ul className="divide-y divide-slate-100">
+                {(savedSession.lineItems || []).map((item) => (
+                  <li
+                    key={item.id}
+                    className="grid grid-cols-3 gap-3 px-4 py-3 text-sm text-slate-800"
+                  >
+                    <span className="font-medium text-slate-900">{item.travelType}</span>
+                    <span className="text-slate-600">
+                      {formatTravelEntryDetails(item)}
+                    </span>
+                    <span className="text-right font-medium tabular-nums text-slate-900">
+                      {formatMtCo2e(item.emissionsMtCo2e)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
             <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-medium text-slate-600">
